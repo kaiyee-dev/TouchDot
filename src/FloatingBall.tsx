@@ -62,9 +62,11 @@ export default function FloatingBall() {
   }
 
   async function placeBall(hidden: boolean) {
+    if (hidden && (expandedRef.current || busy.current)) return;
     const bounds = await screen();
     const size = Math.round(BALL * bounds.scale);
     const position = await windowHandle.outerPosition();
+    if (hidden && (expandedRef.current || busy.current)) return;
     const inset = hidden ? Math.round(size / 2) : 0;
     const x = edge.current === "left"
       ? bounds.left - inset
@@ -76,8 +78,9 @@ export default function FloatingBall() {
 
   function scheduleIdle() {
     clearIdleTimer();
-    if (expandedRef.current) return;
+    if (expandedRef.current || busy.current) return;
     idleTimer.current = setTimeout(() => {
+      if (expandedRef.current || busy.current) return;
       void placeBall(true).catch(report);
     }, IDLE_DELAY);
   }
@@ -119,6 +122,7 @@ export default function FloatingBall() {
       await placeBall(false);
       await animateWindow(PANEL);
       expandedRef.current = true;
+      clearIdleTimer();
       setExpanded(true);
       setAudio(await invoke<AudioState>("get_audio_state"));
     } catch (cause) {
@@ -137,11 +141,11 @@ export default function FloatingBall() {
       await wait(210);
       await animateWindow(BALL);
       await placeBall(false);
-      scheduleIdle();
     } catch (cause) {
       report(cause);
     } finally {
       busy.current = false;
+      scheduleIdle();
     }
   }
 
