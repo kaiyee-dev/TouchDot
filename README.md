@@ -27,6 +27,8 @@ pnpm tauri dev
 pnpm tauri build
 ```
 
+在 GitHub 的 [Actions 页面](https://github.com/kaiyee-dev/TouchDot/actions)打开最新一次成功的「Build desktop」，可在页面底部下载 Windows 和 macOS 的打包产物。
+
 ## 平台注意事项
 
 - macOS 的锁屏与显示桌面快捷操作通过 System Events 调用，首次使用可能需要在「系统设置 → 隐私与安全性 → 辅助功能」中允许 TouchDot。
