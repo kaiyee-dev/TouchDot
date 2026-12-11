@@ -1,0 +1,18 @@
+[package]
+name = "touchdot"
+version = "0.1.0"
+description = "TouchDot desktop shortcut ball"
+authors = ["TouchDot contributors"]
+edition = "2021"
+
+[lib]
+name = "touchdot_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+volumecontrol = "0.1.4"

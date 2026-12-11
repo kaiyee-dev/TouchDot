@@ -1,0 +1,55 @@
+# TouchDot 桌面快捷球
+
+TouchDot 是一个使用 **Tauri v2 + React + Tailwind CSS + Framer Motion** 开发的 Windows/macOS 桌面悬浮球。它平时贴在屏幕边缘，闲置 3 秒后半隐藏；点击后展开为毛玻璃快捷面板。
+
+## MVP 功能
+
+- 透明、无边框、置顶的 50 × 50 悬浮球
+- 拖动后吸附到最近的左右屏幕边缘，闲置后以 30% 不透明度缩进边缘一半
+- 280 × 280 弹簧动画控制面板；点击空白处、收起按钮或切换到其他窗口时收起，面板顶部可退出程序
+- 锁屏、静音、系统截图、显示桌面、音量调节
+- Windows 隐藏任务栏图标；macOS 使用 accessory activation policy 隐藏 Dock 图标
+
+> 当前版本聚焦基础 MVP。外设电量、游戏/专注模式、文件中转站和自定义快捷指令在后续版本计划中。
+
+## 本地运行
+
+先安装 [Node.js](https://nodejs.org/)、[pnpm](https://pnpm.io/installation) 和 [Rust](https://rustup.rs/)。Windows 还需要 Microsoft C++ Build Tools 及 WebView2；macOS 需要 Xcode Command Line Tools。参见 [Tauri 前置条件](https://v2.tauri.app/start/prerequisites/)。
+
+```bash
+pnpm install
+pnpm tauri dev
+```
+
+打包：
+
+```bash
+pnpm tauri build
+```
+
+## 平台注意事项
+
+- macOS 的锁屏与显示桌面快捷操作通过 System Events 调用，首次使用可能需要在「系统设置 → 隐私与安全性 → 辅助功能」中允许 TouchDot。
+- macOS 截图调用系统交互式截图工具；Windows 截图调用系统 Snipping Tool。截图文件位置由系统工具决定。
+- 各系统对全屏游戏的窗口层级规则不同。TouchDot 的置顶窗口适用于普通桌面窗口；独占全屏游戏中的覆盖效果需要逐游戏验证。
+- 多屏幕及不同缩放比例按当前显示器的物理像素计算。插拔显示器后的自动重新定位将在后续版本完善。
+
+## 项目结构
+
+- `src/FloatingBall.tsx`：悬浮球、贴边和面板交互
+- `src/style.css`：毛玻璃样式
+- `src-tauri/src/lib.rs`：系统快捷操作和音量控制
+- `src-tauri/tauri.conf.json`：桌面窗口配置
+- `src-tauri/capabilities/ball.json`：窗口 API 权限
+
+## 路线图
+
+- [ ] 跨平台真实设备测试与多显示器热插拔
+- [ ] 蓝牙外设电量显示
+- [ ] 游戏/专注模式
+- [ ] 文件临时中转站
+- [ ] 自定义快捷指令
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+dist/
+*.tsbuildinfo
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/icons/android/
+src-tauri/icons/ios/
+src-tauri/icons/Square*.png
+src-tauri/icons/StoreLogo.png
+.DS_Store
+.env*
+!.env.example
+*.log
