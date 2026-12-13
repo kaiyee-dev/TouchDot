@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   currentMonitor,
   getCurrentWindow,
@@ -9,7 +10,7 @@ import {
 } from "@tauri-apps/api/window";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Camera, ChevronDown, LockKeyhole, Minus, Monitor, Plus, Power,
+  Camera, ChevronDown, Gamepad2, LockKeyhole, Minus, Monitor, Plus, Power,
   Volume2, VolumeX,
 } from "lucide-react";
 
@@ -17,6 +18,7 @@ const windowHandle = getCurrentWindow();
 const BALL = 50;
 const PANEL = 280;
 const IDLE_DELAY = 3000;
+const gameModeSupported = navigator.userAgent.includes("Windows");
 type Edge = "left" | "right";
 type Action = "lock" | "screenshot" | "desktop";
 type AudioState = { volume: number; muted: boolean };
@@ -29,6 +31,7 @@ export default function FloatingBall() {
   const [expanded, setExpanded] = useState(false);
   const [idle, setIdle] = useState(false);
   const [audio, setAudio] = useState<AudioState>({ volume: 50, muted: false });
+  const [gameMode, setGameMode] = useState(false);
   const [error, setError] = useState("");
   const edge = useRef<Edge>("right");
   const expandedRef = useRef(false);
@@ -166,6 +169,21 @@ export default function FloatingBall() {
     }
   }
 
+  async function enableGameMode() {
+    try {
+      await closePanel();
+      const enabled = await invoke<boolean>("set_game_mode", { enabled: true });
+      setGameMode(enabled);
+      if (enabled) {
+        clearIdleTimer();
+        await placeBall(true);
+      }
+    } catch (cause) {
+      report(cause);
+      await openPanel();
+    }
+  }
+
   function changeVolume(value: number) {
     const volume = clamp(value, 0, 100);
     setAudio((previous) => ({ ...previous, volume }));
@@ -182,6 +200,7 @@ export default function FloatingBall() {
   useEffect(() => {
     let disposed = false;
     let unlisten: (() => void) | undefined;
+    let unlistenGameMode: (() => void) | undefined;
     async function init() {
       try {
         const bounds = await screen();
@@ -194,6 +213,13 @@ export default function FloatingBall() {
         unlisten = await windowHandle.onFocusChanged(({ payload: focused }) => {
           if (!focused && expandedRef.current) void closePanel();
         });
+        setGameMode(await invoke<boolean>("get_game_mode_state"));
+        unlistenGameMode = await listen<boolean>("game-mode-changed", ({ payload }) => {
+          setGameMode(payload);
+          if (!payload) {
+            void placeBall(false).then(scheduleIdle).catch(report);
+          }
+        });
       } catch (cause) {
         if (!disposed) report(cause);
       }
@@ -204,6 +230,7 @@ export default function FloatingBall() {
       clearIdleTimer();
       if (audioTimer.current) clearTimeout(audioTimer.current);
       unlisten?.();
+      unlistenGameMode?.();
     };
     // Window setup is intentionally performed once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,7 +254,7 @@ export default function FloatingBall() {
             aria-label="打开 TouchDot 快捷面板"
             title="TouchDot · 点击打开，拖动贴边"
             initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: idle ? 0.3 : 1, scale: 1 }}
+            animate={{ opacity: gameMode ? 0.08 : idle ? 0.3 : 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.85 }}
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.94 }}
@@ -285,6 +312,13 @@ export default function FloatingBall() {
                 <div className="text-sm font-semibold">桌面快捷球</div>
               </div>
               <div className="flex gap-1">
+                {gameModeSupported && (
+                  <button type="button" aria-label="开启游戏模式" title="开启游戏模式；按 Ctrl+Alt+G 退出"
+                    onClick={() => void enableGameMode()}
+                    className="control-tile flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/80">
+                    <Gamepad2 size={17} />
+                  </button>
+                )}
                 <button type="button" aria-label="退出 TouchDot" title="退出 TouchDot"
                   onClick={() => void invoke("quit_app").catch(report)}
                   className="control-tile flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/80">

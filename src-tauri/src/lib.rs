@@ -1,6 +1,11 @@
 use serde::Serialize;
 use std::process::Command;
+#[cfg(target_os = "windows")]
+use tauri::Manager;
 use volumecontrol::AudioDevice;
+
+#[cfg(target_os = "windows")]
+mod game_mode;
 
 #[derive(Serialize)]
 struct AudioState {
@@ -32,7 +37,9 @@ fn toggle_mute() -> Result<AudioState, String> {
 #[tauri::command]
 fn set_volume(volume: u8) -> Result<AudioState, String> {
     let device = AudioDevice::from_default().map_err(|error| error.to_string())?;
-    device.set_vol(volume.min(100)).map_err(|error| error.to_string())?;
+    device
+        .set_vol(volume.min(100))
+        .map_err(|error| error.to_string())?;
     audio_state(&device)
 }
 
@@ -48,7 +55,31 @@ fn system_action(action: &str) -> Result<(), String> {
 
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
+    #[cfg(target_os = "windows")]
+    let _ = game_mode::set(&app, false);
     app.exit(0);
+}
+
+#[tauri::command]
+fn get_game_mode_state(app: tauri::AppHandle) -> bool {
+    #[cfg(target_os = "windows")]
+    return game_mode::active(&app.state::<game_mode::GameModeState>());
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        false
+    }
+}
+
+#[tauri::command]
+fn set_game_mode(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    return game_mode::set(&app, enabled);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, enabled);
+        Err("游戏模式目前仅支持 Windows".into())
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -108,7 +139,9 @@ mod platform {
     }
 
     pub fn lock() -> Result<(), String> {
-        apple_script("tell application \"System Events\" to key code 12 using {control down, command down}")
+        apple_script(
+            "tell application \"System Events\" to key code 12 using {control down, command down}",
+        )
     }
 
     pub fn screenshot() -> Result<(), String> {
@@ -125,7 +158,17 @@ mod platform {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage({
+            #[cfg(target_os = "windows")]
+            {
+                game_mode::GameModeState::default()
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                ()
+            }
+        })
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {
@@ -140,8 +183,18 @@ pub fn run() {
             toggle_mute,
             set_volume,
             system_action,
+            get_game_mode_state,
+            set_game_mode,
             quit_app
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("TouchDot 启动失败");
+    app.run(|_app, event| {
+        #[cfg(target_os = "windows")]
+        if let tauri::RunEvent::Exit = event {
+            let _ = game_mode::set(_app, false);
+        }
+        #[cfg(not(target_os = "windows"))]
+        let _ = (_app, event);
+    });
 }
