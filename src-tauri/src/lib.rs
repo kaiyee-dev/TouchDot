@@ -4,6 +4,7 @@ use std::process::Command;
 use tauri::Manager;
 use volumecontrol::AudioDevice;
 
+mod backdrop;
 #[cfg(target_os = "windows")]
 mod game_mode;
 
@@ -179,6 +180,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            backdrop::ambient_light,
             get_audio_state,
             toggle_mute,
             set_volume,
