@@ -7,6 +7,7 @@ use volumecontrol::AudioDevice;
 mod backdrop;
 #[cfg(target_os = "windows")]
 mod game_mode;
+mod hub;
 
 #[derive(Serialize)]
 struct AudioState {
@@ -41,6 +42,9 @@ fn set_volume(volume: u8) -> Result<AudioState, String> {
     device
         .set_vol(volume.min(100))
         .map_err(|error| error.to_string())?;
+    if volume > 0 && device.is_mute().map_err(|error| error.to_string())? {
+        device.set_mute(false).map_err(|error| error.to_string())?;
+    }
     audio_state(&device)
 }
 
@@ -181,6 +185,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             backdrop::ambient_light,
+            hub::media,
+            hub::notifications,
+            hub::request_notifications,
             get_audio_state,
             toggle_mute,
             set_volume,

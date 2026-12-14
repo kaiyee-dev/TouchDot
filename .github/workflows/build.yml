@@ -27,6 +27,13 @@ jobs:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri build
+      - if: runner.os == 'Windows'
+        run: ./src-tauri/msix/build.ps1
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TouchDot-notifications-test
+          path: src-tauri/target/release/TouchDot-notifications-test.msix
       - uses: actions/upload-artifact@v4
         with:
           name: TouchDot-${{ matrix.os }}

@@ -1,0 +1,70 @@
+.glass-panel {
+  width:336px; height:432px; display:block; padding:18px;
+  background:radial-gradient(200px circle at var(--x,80%) var(--y,0%),var(--halo),transparent),
+    radial-gradient(ellipse at 0 0,#80d4f867,transparent 62%),radial-gradient(ellipse at 100% 90%,#a987ff52,transparent 70%),var(--base);
+}
+.hub {
+  --ink-rgb:16,33,57; --card:#f2f7ff; --fill-on:var(--ink); --fill-slab:var(--card);
+  --pane:var(--tile);--pane-edge:var(--rim);--board:var(--card);--font-ui:inherit;
+  --ink-3:var(--ink); --ink-4:color-mix(in srgb,var(--ink) 75%,transparent);
+  --signal:var(--accent); --on-ink:var(--card);--surface-2:var(--tile);--surface-3:var(--rim);
+  position:relative; font-size:13px; height:100%; font-weight:550;
+}
+[data-tone=dark] .hub {--ink-rgb:245,250,255;--card:#242c3b}
+.hub header,.hub nav,.hub footer,.game,.mix>div:first-child,.mix span:first-child,.setting,.back,.quit,.pager,.empty-player,.hub footer button {
+  display:flex;align-items:center;gap:8px
+}
+.hub header,.hub footer,.setting,.mix>div:first-child,.pager{justify-content:space-between}
+.hub header {height:58px;padding:0 3px;margin-bottom:12px}
+.hub strong {font-size:26px;line-height:1.15;letter-spacing:-.045em;font-weight:600;font-variant-numeric:tabular-nums}
+.hub small {font-size:11px;display:block;color:var(--ink-4);margin-top:2px}
+.hub nav {gap:6px}
+.hub nav button,.empty-player button {display:grid;place-items:center;width:35px;height:35px;border-radius:50%}
+.hub nav svg,.game>svg,.mix svg,.hub footer svg,.back svg,.quit svg {width:18px;height:18px;stroke-width:1.8}
+.hub nav i {position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#ff635c}
+.hub .lens,.hub nav button,.hub .snd-box,.mag-skin {
+  border-radius:21px;background:linear-gradient(145deg,#ffffff23,transparent 70%),var(--tile);
+  box-shadow:inset 0 1px 1px var(--rim),inset 0 -1px 1px var(--shade),inset 1px 0 1px #ffffff42,0 5px 14px #0c1a370b;
+}
+.hub nav button {border-radius:50%}
+.hub button:not(.mag-chip):not(.liq-sw):not(.snd-tap):not(.snd-op):not(.snd-like):not(.tst-text){
+  transition:scale .22s cubic-bezier(.22,1.5,.4,1),background-color .18s;
+}
+.hub button.lens:hover,.hub nav button:hover {scale:1.045;background:radial-gradient(80px at var(--tx,50%) var(--ty,50%),var(--halo),transparent),var(--tile)}
+.hub nav button:active,.hub button.lens:active {scale:.95}
+.home,.sub {display:flex;flex-direction:column;gap:10px;height:326px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;border-radius:21px}
+.home>* ,.sub>* {flex-shrink:0}
+.empty-player {height:92px;padding:14px;gap:12px}
+.empty-player span {display:grid;place-items:center;width:51px;height:51px;border-radius:15px;color:white;background:radial-gradient(circle at 20% 0,#ffdfa8,transparent 45%),linear-gradient(140deg,#e88199,#795bd2 65%,#27478f)}
+.empty-player button {margin-left:auto;background:var(--ink);color:var(--card)}
+.mix {height:80px;padding:11px 15px}
+.mix .wks {height:40px;padding:0;gap:12px;--fill-on:var(--accent)}
+.wks-value {text-align:right;flex:1}
+.game {height:68px;padding:10px 14px;gap:12px}
+.game>svg {width:24px;height:24px;color:var(--accent)}
+.game .liq-well {width:92px;height:46px;margin-left:auto}
+.game .liq-sw {box-shadow:inset 0 1px 4px var(--shade);background:var(--track)}
+.game .liq-sw[data-on=true] {background:var(--accent)}
+.game .liq-thumb {background:white}
+.hub footer button {flex:1;height:54px;justify-content:center;gap:5px;font-size:12px}
+.hub footer svg {color:var(--accent)}
+.sub {padding:2px 0;border-radius:0}
+.back {padding:5px 8px;font-size:15px}
+.access,.pager {padding:14px}
+.setting,.quit {padding:9px 14px}
+.setting button,.access,.pager button {padding:8px 12px;border-radius:20px;background:var(--tile)}
+.hub [aria-pressed=true]:not(.snd-like) {background:var(--ink);color:var(--card)}
+.setting .mag-mark {display:grid;place-items:center;opacity:1;font-size:22px;color:var(--ink);background:none!important}
+.setting [data-on] .mag-mark {background:linear-gradient(140deg,#1b9fd2,#5946cd)!important;color:white}
+.setting .mag-skin {border-radius:50%;overflow:hidden}
+.quit {justify-content:center}
+.empty {text-align:center;margin:auto;opacity:.75}
+.hub article {padding:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.hub article p {margin-top:10px;font-weight:400;user-select:text}
+.hub .tst-text {text-align:left;overflow:hidden}
+.hub .tst-text>* {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;width:100%}
+.hub .tst-toast {box-shadow:inset 0 0 0 1px var(--rim),0 3px 12px #1232}
+.hub .snd-title,.hub .snd-by {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub button:disabled {opacity:.45}
+@media (prefers-reduced-motion:reduce){.hub button:hover{scale:1!important}}
+@media (forced-colors:active),(prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass-panel{background:Canvas;color:CanvasText}.hub{--ink:CanvasText;--card:Canvas}}

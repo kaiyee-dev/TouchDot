@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+ xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap uap3 uap7 rescap">
+ <Identity Name="TouchDot.Desktop.Test" ProcessorArchitecture="x64" Version="0.2.0.0" Publisher="CN=TouchDot, OID.2.25.311729368913984317654407730594956997722=1"/>
+ <Properties><DisplayName>TouchDot</DisplayName><PublisherDisplayName>TouchDot</PublisherDisplayName><Logo>StoreLogo.png</Logo></Properties>
+ <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+ <Resources><Resource Language="zh-CN"/></Resources>
+ <Applications><Application Id="TouchDot" Executable="touchdot.exe" EntryPoint="Windows.FullTrustApplication">
+ <uap:VisualElements DisplayName="TouchDot" Description="TouchDot" BackgroundColor="transparent" Square150x150Logo="Square150x150Logo.png" Square44x44Logo="Square44x44Logo.png"/>
+ </Application></Applications>
+ <Capabilities>
+ <rescap:Capability Name="runFullTrust"/>
+ <uap3:Capability Name="userNotificationListener"/>
+ <uap7:Capability Name="globalMediaControl"/>
+ </Capabilities>
+</Package>

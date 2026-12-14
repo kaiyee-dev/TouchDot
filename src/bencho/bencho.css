@@ -1,0 +1,775 @@
+/* ══ Wake slider ══════════════════════════════════════════
+   lab/WakeSlider.tsx. Thin bars, the reading beside them. The bars
+   are data marks, so they take the ink strengths: ink when lit,
+   faint after the value. Heights are written by the component */
+.wks {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  color: var(--fill-on, #17181a);}
+
+.wks-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 6px;}
+
+.wks-track:focus-visible { outline: 2px solid #2231dd; outline-offset: 6px; }
+
+.wks-bar {
+  flex: none;
+  width: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fill-on, #17181a) 32%, var(--fill-slab, #fff));
+  transform-origin: 50% 50%;
+  transition: background-color 160ms ease;}
+
+.wks-bar[data-on] { background: var(--fill-on, #17181a); }
+
+.wks-value {
+  min-width: 3ch;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--fill-on, #17181a) 72%, var(--fill-slab, #fff));}
+
+/* ── the rest of them ────────────────────────────────────────
+   Not every block has a ::before to hang a border on, and
+   giving each one a pseudo-element it does not otherwise need
+   is a lot of stylesheet for a hairline. A 1px spread shadow
+   is the same mark by another means — the create menu has
+   used exactly this since it was written, for exactly this
+   reason — and it composites without touching layout.
+
+   This is what makes Stroke honest on every entry rather than
+   on the dozen that happened to be built on a glass pane. */
+[data-stroke="on"] .bal,
+[data-stroke="on"] .bar-rail,
+[data-stroke="on"] .fan-core,
+[data-stroke="on"] .step-pill,
+[data-stroke="on"] .liq-sw,
+[data-stroke="on"] .deck-card,
+[data-stroke="on"] .tick-row,
+/* NOT the rows. Stroke is a question about the block's own
+   edge, and hanging it on every row inside drew four
+   hairlines in the middle of a panel that still had none
+   round it. `.lab` already carries the ::before this control
+   was built for, and the roster's box is a .lab. */
+
+/* ── a ring on a metaball ────────────────────────────────────
+   The reorder list's rows are blobs on a filtered layer, and a
+   spread shadow drawn there does not survive: the blur smears
+   it and the alpha row then crushes what is left to nothing,
+   so Stroke appeared to do nothing on this block in either
+   theme.
+
+   The ring goes on the UNFILTERED twin instead. Every row is
+   drawn twice — a blob that merges and an ink layer above it
+   that carries the avatar and the name — and the two share
+   their geometry exactly, so an outline on the top one traces
+   the shape of the bottom one for free. */
+/* ── and the node card ─────────────────────────────────────
+   It drew its hairline unconditionally for a revision, which
+   is the one thing a block with a Stroke control must not do:
+   the control then reads as broken in the Off position,
+   because the edge it promises to remove is still there. The
+   ring follows the card's own corner, which is a knob. */
+[data-stroke="on"] .nod-card {
+  box-shadow: 0 0 0 1px var(--pane-edge);
+  border-radius: var(--nod-r, 20px);}
+
+/* ════ liquid ═══════════════════════════════════════════════
+   Three studies in one filter. Prefix liq-.
+
+   Every one of these is two layers in register: opaque shapes
+   on a layer carrying url(#liq-goo), and anything that needs
+   a crisp edge — text, a hit area — riding above on a layer
+   that carries no filter at all. The goo eats translucency
+   and mangles glyphs, so nothing else can share the layer. */
+
+/* ── 1 · liquid toggle ───────────────────────────────────── */
+.liq-well {
+  width: 240px; height: 130px;
+  display: grid; place-items: center;}
+
+/* ── BLACK AND WHITE, AND NO EDGE OF ITS OWN ────────────────
+   The on state was a green wash with a green ring, which made
+   this the only block on the bench asserting a colour nothing
+   else uses — and a switch does not need a hue to say it is
+   on. It inverts instead: a light track with a dark thumb
+   becomes a dark track with a light one, which is the strongest
+   thing two colours can say and the only thing this component
+   has to say.
+
+   `--fill-on` / `--fill-slab` rather than --ink / --board, so
+   the pair follows the Fill control the entry declares instead
+   of naming a colour twice.
+
+   And no inset ring. It carried one unconditionally, which is
+   an edge the Stroke switch cannot take away — the same bug
+   the sleep pill, the command bar and the Notify pill all had.
+   Stroke's own rule is a few hundred lines up. */
+.liq-sw {
+  position: relative;
+  width: 92px; height: 46px;
+  padding: 0; border: 0;
+  /* ── ALWAYS A PILL ────────────────────────────────────────
+     It took a Corner knob for a while and does not any more.
+     A switch is a pill: that is the shape the gesture is named
+     after, and squaring it turns a thing you slide into a
+     thing you click. The droplet inside followed the knob too,
+     concentrically, and the same argument applies twice over —
+     one number that could only ever make the component less
+     like itself. */
+  border-radius: 999px;
+  /* ── OFF IS THE SLAB, NOT A GREY ─────────────────────────
+     The two states are the two ends of the fill's own ramp,
+     and OFF is the light end of it: the track is the slab —
+     white on a light fill, near-black on a dark one — and the
+     dot is a grey mixed toward it. ON is the inversion, ink
+     track and slab dot, which is what it always was.
+
+     Read across the pair, the TRACK carries the state and the
+     dot is along for the ride. It was the other way round:
+     the off track was a 12% wash and the dot was full ink, so
+     the loud half of the switch was the part that only moves.
+
+     It reads because the card behind is not white — the stage
+     is the board's own grey, so a white pill on it is an
+     object. Stroke's hairline is there for anywhere it is
+     not. */
+  background: var(--fill-slab, var(--card));
+  cursor: pointer;
+  /* it is a rail you can push along, not only a button */
+  touch-action: none;
+  transition: background 420ms ease;}
+
+.liq-sw[data-on="true"] { background: var(--fill-on, var(--ink)); }
+
+.liq-sw-blobs {
+  position: absolute; inset: 0;}
+
+/* opaque on purpose: a goo filter over a translucent fill
+   thresholds the alpha away and the shape disappears */
+/* left: 0 is not optional. These are inline elements, so with
+   left: auto the static position is wherever the line box put
+   them — and the button they sit in centres its text, which
+   pushed both blobs to the middle of the track and the thumb
+   clean off the end of it. */
+/* ── the droplet, and it is the ONLY body ───────────────────
+   There was a second, smaller blob running behind it on a
+   lagging spring; the goo between them necked into a thread,
+   which is what a trail is and what it looks like. It is one
+   body that stretches now — see the note in Liquid.tsx, and
+   the dragging ball's, which lost the same thing first.
+
+   `left: 0` is not optional. It is an inline element, so with
+   `left: auto` the static position is wherever the line box
+   put it — and the button it sits in centres its text, which
+   pushed the thumb to the middle of the track.
+
+   OPAQUE on purpose: a goo filter over a translucent fill
+   thresholds the alpha away and the shape disappears. Which
+   is why the grey is a `color-mix` and not an alpha — see the
+   note where the off colour is chosen. */
+.liq-thumb {
+  position: absolute;
+  left: 0; top: 50%;
+  /* the size comes from Liquid.tsx, which also needs it for the
+     travel — one number, so the circle and the distance it
+     crosses cannot disagree */
+  width: var(--liq-thumb, 36px); height: var(--liq-thumb, 36px);
+  margin-top: calc(var(--liq-thumb, 36px) / -2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-on, var(--ink)) 19%, var(--fill-slab, var(--card)));
+  /* transform is Framer's — a CSS transition on the same
+     property re-interpolates every frame the spring writes,
+     and what you see is the easing, not the spring. The colour
+     is the only thing here that eases, and it is the only one
+     that can: everything else about this element is written
+     into one transform by Framer. */
+  transition: background 420ms ease;}
+
+/* ON inverts the pair: ink track, slab droplet. The two states
+   are the two ends of the fill's ramp and never two values of
+   the same one. */
+.liq-sw[data-on="true"] .liq-thumb { background: var(--fill-slab, var(--board)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .liq-thumb, .liq-pill, .liq-bead { transition-duration: 160ms; }
+}
+
+.snd {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);}
+
+/* The object. It is the only thing on the card, so it is the
+   quietest surface that still reads as one: the pane the rest
+   of the bench uses, and a hairline. */
+.snd-box {
+  position: relative;
+  background: var(--pane);
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
+  overflow: hidden;}
+
+/* NO BORDER of its own. The hairline is the Stroke control's
+   to give, the way it is for every other block — a spread
+   shadow rather than a border, because the box has
+   `overflow: hidden` and a border would be one more thing the
+   morph has to carry through every frame. See the Stroke
+   section above. */
+[data-stroke="on"] .snd-box { box-shadow: 0 0 0 1px var(--pane-edge); }
+
+/* ── the cover ──────────────────────────────────────────────
+   A real sleeve, inlined by scripts/cover.sh. It was drawn in
+   CSS first, on the reasoning that the morph is about the
+   SQUARE rather than about what is printed on it — which is
+   true of the animation and not true of the component: a
+   player with a grey gradient where the artwork goes is a
+   wireframe of a player.
+
+   `cover`, not `contain`: the square is the fixed thing here
+   and the picture is cropped to it, so the sleeve is never
+   letterboxed at either end of the morph.
+
+   The gradient stays underneath as the ground. It is what
+   shows for the frame before a 464px image has decoded, and
+   it is what the shape is if the file is ever missing. */
+.snd-art {
+  position: absolute;
+  background-color: var(--surface-2);
+  background-image:
+    linear-gradient(148deg, var(--surface-3), var(--surface-2));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;}
+
+/* ── the words ──────────────────────────────────────────────
+   One block that travels from beside the cover to under it.
+   Both lines are in it, so the pair moves as a unit and the
+   artist never arrives before the title. */
+/* ── the words ──────────────────────────────────────────────
+   Centred by the BOX, not by a number. It used to be placed
+   by its top edge against a hard-coded guess at how tall two
+   lines of type are — which was right until the type sizes
+   changed, and then the words sat 1.8px above the middle of
+   the sleeve at one end of the morph and somewhere else at
+   the other.
+
+   Now it is given the sleeve's own height and told to centre
+   inside it, so the two are level at every size the morph
+   passes through and nothing has to be kept in step by hand.
+   Two magic numbers gone with it. */
+.snd-say {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  pointer-events: none;}
+
+.snd-title {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;}
+
+.snd-by {
+  color: var(--ink-4);
+  line-height: 1.25;
+  white-space: nowrap;}
+
+/* ── the track ──────────────────────────────────────────────
+   A rail and a run, and the times at either end under it.
+   Nothing here is interactive: this component is about the
+   shape changing, and a scrubber you can drag is a different
+   component that happens to live in the same box. */
+.snd-bar {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;}
+
+.snd-rail {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-on, #17181a) 12%, transparent);
+  overflow: hidden;}
+
+.snd-run {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);}
+
+.snd-clock {
+  display: flex;
+  justify-content: space-between;
+  /* ── the interface face, with tabular figures ─────────────
+     It was the mono stack, for the reason clocks usually are:
+     a proportional 1 is narrower than a 0, so a counter set in
+     one shifts on its own every second — which on a track
+     that reads 0:57 → 0:58 → 0:59 is a number that fidgets
+     while you watch it.
+
+     `tabular-nums` is the same guarantee without the second
+     typeface. It asks the UI font for its fixed-width figures,
+     which it has, so the digits stop moving and the component
+     stops carrying a face nothing else here uses. */
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  /* 12, the caption step (2026-11-19, from 11) */
+  font-size: 12px;
+  /* 1, so the row is the height of the digits and not of the
+     font's own leading — nineteen pixels for a ten pixel
+     number is eight of empty space the layout above has to
+     find room for */
+  line-height: 1;
+  letter-spacing: 0em;
+  color: var(--ink-4);}
+
+/* ── the transport ──────────────────────────────────────────
+   Placed by its CENTRE — the row's own width changes between
+   the two states, so an edge would move even when the middle
+   of it did not. */
+.snd-ops {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  translate: -50% -50%;}
+
+.snd-op {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 160ms ease, background 160ms ease, scale 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.snd-op:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+/* ── the press ──────────────────────────────────────────────
+   It yields before it acts. A control that only changes state
+   reads as having been triggered; one that gives under the
+   finger first reads as having been pushed, and the whole
+   difference is about 40ms and four per cent.
+
+   `scale` as its own property, not inside a transform: the
+   row is placed with `translate` and the play button's size
+   is written by the tween, so anything sharing the transform
+   shorthand here would be overwritten every frame. */
+.snd-op:active { scale: 0.96; }
+
+/* the one you press most, and the only one that is filled */
+.snd-op[data-lead] {
+  background: var(--ink);
+  color: var(--on-ink);}
+
+.snd-op[data-lead]:hover { background: var(--ink); opacity: 0.88; }
+
+.snd-op:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+/* ── the heart ──────────────────────────────────────────────
+   Built off .snd-op rather than sharing it: it is the same
+   size and the same give, but it is not in the transport row
+   and it is the only control here that stays on after you let
+   go — so it needs a state the row has no use for.
+
+   Ink when it is on, not red. A heart is already the shape
+   that carries the meaning, so the colour has only one job
+   left — to say FILLED — and the loudest ink on the block is
+   what does that without introducing a hue nothing else here
+   uses. It also puts the heart at the same weight as the play
+   button, which is the other solid mark on the card, so the
+   two read as the same kind of thing rather than as a control
+   and a warning. */
+.snd-like {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  /* Heart rate's mute grey (2026-11-19), so the two hearts match */
+  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #fff));
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease,
+    scale 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.snd-like:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+.snd-like:active { scale: 0.96; }
+
+.snd-like[data-on] { color: var(--ink); }
+
+.snd-like[data-on]:hover { color: var(--ink); background: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent); }
+
+/* ── the beat ───────────────────────────────────────────────
+   On the way ON only, which is why it is keyed to the state
+   and not to the press: unliking something does not deserve a
+   flourish, and one that plays both ways reads as a button
+   animating rather than as a thing being liked.
+
+   Overshoot is the whole effect — 1.34 and back, on a curve
+   that passes its target — so it lands as a pulse rather than
+   as a grow. */
+.snd-like[data-on] .lucide {
+  animation: snd-beat 340ms cubic-bezier(0.3, 1.4, 0.5, 1);}
+
+.snd-like:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+/* the hit area, and nothing else — see the note in Sound.tsx */
+.snd-tap {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;}
+
+/* the cover gives too — it is the thing you press to change
+   the shape, so it should answer the same way the transport
+   does. Scoped to the ART, not to this: the hit area is
+   invisible and scaling nothing looks like nothing. */
+.snd-box:has(.snd-tap:active) .snd-art { scale: 0.96; }
+
+.snd-art { transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+.snd-tap:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(var(--ink-rgb), 0.35);}
+
+/* ══ PORTED WITH THE SOUNDS PAGE ══════════════════════════
+   The whole `sfx-` section, taken across as one block and
+   appended rather than woven in, so nothing above it moved
+   and the seam is visible. It is a namespace of its own and
+   collides with nothing here: main had no sfx- rule at all.
+
+   Two strays came with it and are at the bottom: the
+   reduced-motion line for .sfx-seat, in a media query of
+   its own rather than reaching into the one upstairs, and
+   .dtl-kind.sfx-said, which is the detail overlay learning
+   one word about sounds. */
+
+
+/* ══ Sounds (the page) ══════════════════════════
+   The library wall. `sfx-` and not `snd-`, which is taken:
+   lab/Sound.tsx and lab/Sounds.tsx are two BLOCKS that own
+   that prefix, and a .snd-name here was quietly restyling one
+   of them on the other wall. One namespace, one owner.
+
+   A GRID rather than the block wall's columns. That wall packs
+   into columns because a component decides how tall its card
+   is; a sound has no height. Nine equal tiles say "nine of one
+   thing", where masonry of equal boxes is a grid with worse
+   arithmetic. */
+/* ── the families, as pills ────────────────────────────────
+   The block wall's chips are tabs: a word with a rule under
+   the chosen one, which is right over a wall that fills the
+   page and is read as a heading. This row sits over ten tiles
+   and is read as a set of buttons, so it is drawn as one —
+   a grey pill each, and the chosen one filled.
+
+   Scoped to this wall rather than changed on `.bench-chip`
+   itself: two walls, two jobs, and the Blocks filter has no
+   business changing shape because this one wanted pills.
+
+   FILLED IS `--slab`, not `--ink`. That pair is what this
+   bench uses for anything large and solid, and it does not
+   invert: on the dark page `--ink` would make the chosen pill
+   a near-white lozenge, the brightest thing on a page of soft
+   grey tiles, for the mildest fact on it. See the note on
+   filled blocks in index.css. */
+/* tighter than the tab row it borrows from: `.bench-chips`
+   holds its words 24 apart because a gap is the only thing
+   separating them there. These have an edge each, so the gap
+   is only a gap — at 24 the row read as nine separate
+   controls rather than as one set of nine. Two classes, so
+   this beats the 24 whichever order the two rules land in. */
+/* ── and the row stands clear of the wall ─────────────────
+   The tiles are 12 apart, so a row sitting the same distance
+   above them reads as another row of the grid rather than as
+   the control over it. 16 is half a tile-gap more than that:
+   enough to be a different thing, and no more, because the
+   pills are about the wall directly under them. */
+/* ══ a wall's lede ═════════════════════════════════════════
+   One headline and a line under it, above the family row.
+
+   NOT .sfx- any more. It was named for the sound wall because
+   that is where it was built, and the finds wall wears the
+   same two lines now — a class named after the first page to
+   need it is a class the second page has to explain.
+
+   The body type comes from .hero-sub — see the note in
+   Sounds.tsx on why it borrows that rather than restating its
+   numbers. What is here is the spacing and the centring, which
+   are the things that genuinely differ: the blocks hero opens
+   a landing page and this opens a tab you have already chosen,
+   so it sits closer to the bar and gives the wall back the
+   difference. */
+
+
+@keyframes snd-beat {
+  0% { scale: 1; }
+  38% { scale: 1.34; }
+  100% { scale: 1; }}
+
+/* ══ Toast stack (lab/ToastStack.tsx) ══════════════════════════
+   Three toasts stacked, fanning into a list on hover. Tones are the
+   reference's: the front one white, the tucked ones a barely-there
+   2% grey — both the same, so they read as paper behind paper rather
+   than a darkening ramp. Where the reference separates them with a
+   soft shadow, this uses a faint hairline (no drop shadows on the
+   bench). Status icons are their own solid colours, never faded. */
+.tst {
+  position: relative;
+  font-family: var(--font-ui);
+  color: var(--fill-on, var(--ink));
+  --tst-mute: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  --tst-wash: color-mix(in srgb, var(--fill-on, #17181a) 6%, var(--fill-slab, #ffffff));}
+
+.tst-toast {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 16px;
+  border-radius: var(--tst-r);
+  background: var(--fill-slab, #ffffff);
+  transform-origin: 50% 0;
+  transition: background-color 220ms ease, box-shadow 220ms ease;}
+
+/* tucked: the same near-white for both, and a faint edge so each
+   sliver has a line to read by */
+.tst:not([data-open]) .tst-toast:not([data-front]) {
+  background: color-mix(in srgb, var(--fill-on, #17181a) 6%, var(--fill-slab, #ffffff));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent);}
+
+[data-stroke="on"] .tst-toast { box-shadow: 0 0 0 1px var(--pane-edge); }
+
+/* only the front one is read while stacked; the rest are slivers */
+.tst-toast > * { transition: opacity 220ms ease; }
+
+.tst:not([data-open]) .tst-toast:not([data-front]) > * { opacity: 0; }
+
+.tst-icon { flex: none; display: grid; place-items: center; }
+
+.tst-toast[data-kind="success"] .tst-icon { color: #1f9d55; }
+
+.tst-toast[data-kind="error"] .tst-icon { color: #e5484d; }
+
+.tst-toast[data-kind="warning"] .tst-icon { color: #e09a12; }
+
+.tst-toast[data-kind="info"] .tst-icon { color: var(--tst-mute); }
+
+.tst-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.tst-text b { font-size: 14px; font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+
+.tst-text span { font-size: 13px; line-height: 17px; color: var(--tst-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0em; }
+
+.tst-act {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tst-wash);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  letter-spacing: 0em;}
+
+.tst-act:active { scale: 0.96; }
+
+.tst-x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tst-mute);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;}
+
+.tst-x:hover { background: var(--tst-wash); color: var(--fill-on, var(--ink)); }
+
+.tst-act:focus-visible, .tst-x:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--signal, #2231dd); }
+
+/* ══ Magnetic select ════════════════════════════════════════
+   A cluster of chips that get out of the selected one's way.
+
+   TWO ELEMENTS, TWO TRANSFORMS. The chip is placed by left/top
+   and moved by Framer's transform; the skin inside it carries
+   the CSS hover. They cannot share an element: CSS `scale` and
+   `translate` are applied BEFORE `transform` rather than
+   folded into it, so a rule here and a spring there do not
+   average out, they fight every frame. So nothing in this file
+   may set or transition a transform on .mag-chip, and the
+   transitions below name their properties one at a time —
+   a `transition: all` would sweep the transform up with the
+   colours. */
+.mag {
+  position: relative;
+  box-sizing: border-box;
+  font-family: var(--font-ui);}
+
+/* the chip is a POSITION and nothing else: no surface, no
+   corner, no colour. Everything you can see is the skin */
+.mag-chip {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;}
+
+.mag-skin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* always round, and it is not a knob. A Corner control was
+     here and it earned its removal: at 0 the chips are squares
+     packed 4px apart on a hex lattice, which is a honeycomb
+     made of the one shape that does not tile it — every pair
+     that is not side by side meets corner to flat and the
+     even spacing stops looking even. The tilt gives it away
+     too: a rotated square sweeps a wider box than it occupies
+     and eats the clearance, where a rotated circle is a
+     circle and costs nothing. */
+  border-radius: 50%;
+  /* ── plain, until it is the one ─────────────────────────
+     An unchosen chip is a blank disc: the slab, which is white
+     on the light theme and the dark theme's own equivalent, so
+     it reads as an empty circle either way rather than as a
+     colour somebody chose. The picture belongs to the answer,
+     not to the options. */
+  background: var(--fill-slab, var(--card));
+  /* the pictures fill the chip, so they are what the corner
+     cuts — the skin is the only thing that knows it is round */
+  overflow: hidden;
+  /* ── the hover, borrowed from the search block ───────────
+     Its own note puts it best: it comes up a hair, and it is
+     small enough to be felt rather than seen, because a hover
+     state you NOTICE is a hover state that has said too much.
+     Same 1.045 and the same curve, so the two blocks answer a
+     cursor identically — and the surface answers with it,
+     which is the part that stops 4.5% reading as a twitch.
+
+     Deliberately not a spring. The field springs; this does
+     not. A hover that bounces is the cursor being celebrated,
+     and the cursor has not done anything yet. */
+  /* ── the lean, and nothing else ──────────────────────────
+     One transform, doing one thing. It carried a hover swell
+     as well until that was removed — see the note below.
+
+     The 260ms is what makes a value changing every frame read
+     as damping rather than as tracking. Same curve and same
+     duration as the search field, because it is the same
+     gesture. */
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    color 220ms ease;}
+
+/* ── NOTHING ANSWERS A CURSOR ON ITS OWN ──────────────────
+   There was a swell here: hover a chip and that chip grew
+   4.5%. It is the ordinary thing to do and it is wrong for
+   this component twice over.
+
+   It is the only per-item response left, and it was the one
+   you could see — a 4.5% swell on a 44px disc reads louder
+   than the whole group leaning two to seven pixels, so the
+   cluster looked like it was answering one chip at a time
+   when the lean had already been made the group's.
+
+   And it cannot be made group-wide, which is the deeper
+   reason. A lean is a translation: apply it to every chip and
+   the spacing is untouched. A swell is a scale, and scaling a
+   cluster about its centre moves every chip away from every
+   other — 4.5% across a 45px pitch is two pixels of gap
+   opening on a cluster packed one pixel off touching. The
+   gaps have to stay equal, so the only honest answer is that
+   the hover does not resize anything at all.
+
+   What the cursor still gets is the tone: the chip under it
+   comes up a little, which is a change of ink rather than of
+   geometry and costs the packing nothing. */
+.mag-chip:hover .mag-skin {
+  background: color-mix(in srgb, var(--fill-on, #17181a) 12%, transparent);}
+
+/* ── the chosen one is the only one with a PICTURE ─────────
+   The others were drained to almost no saturation, which is a
+   photograph you can still see and therefore still read as
+   content — seven pictures, one of them brighter. Off
+   entirely, the cluster is a set of blank discs and one
+   answer, which is what a chooser is.
+
+   240ms either way, so a selection crossing the cluster is one
+   picture arriving as another leaves rather than a cut. */
+.mag-skin .mag-mark {
+  opacity: 0;
+  transition: opacity 220ms ease;}
+
+.mag-chip[data-on] .mag-skin .mag-mark { opacity: 1; }
+
+/* the selected one lifts too — it is a circle you can point
+   at like any other — but its surface is already the ink and
+   has nowhere to go, so only the scale answers */
+.mag-chip[data-on]:hover .mag-skin {
+  background: var(--ink);
+  color: var(--card);}
+
+[data-stroke="on"] .mag-skin {
+  box-shadow: inset 0 0 0 1px var(--pane-edge);}
+
+/* the picture IS the chip: it fills the skin and the skin's
+   own corner cuts it, so there is no second radius to keep in
+   agreement with the first */
+.mag-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;}
+
+@media (prefers-reduced-motion: reduce) {
+  .mag-skin { transition-duration: 160ms; }
+}

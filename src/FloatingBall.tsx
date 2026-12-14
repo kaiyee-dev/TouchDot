@@ -10,16 +10,14 @@ import {
   primaryMonitor,
 } from "@tauri-apps/api/window";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  Camera, ChevronDown, Gamepad2, LockKeyhole, Minus, Monitor, Plus, Power,
-  Volume2, VolumeX,
-} from "lucide-react";
+import { Hub } from "./Hub";
+import type { Toast } from "./bencho/ToastStack";
 
 const windowHandle = getCurrentWindow();
 const BALL = 50;
-const PANEL = 280;
+const PANEL = 336;
+const HEIGHT = 432;
 const IDLE_DELAY = 3000;
-const gameModeSupported = navigator.userAgent.includes("Windows");
 type Edge = "left" | "right";
 type Action = "lock" | "screenshot" | "desktop";
 type AudioState = { volume: number; muted: boolean };
@@ -28,6 +26,11 @@ const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
 export default function FloatingBall() {
+  const [appearance,setAppearance]=useState(()=>Number(localStorage.getItem("glass"))||0);
+  const [notices,setNotices]=useState<Toast[]>([]);
+  function notify(title:string,body:string,kind:Toast["kind"]="info"){
+    setNotices(list=>[{id:-Date.now(),title,body,kind},...list].slice(0,30));
+  }
   const reduced = useReducedMotion();
   const [dark, setDark] = useState(!matchMedia("(prefers-color-scheme: dark)").matches);
   const [origin, setOrigin] = useState("right center");
@@ -46,6 +49,7 @@ export default function FloatingBall() {
   const audioTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function report(cause: unknown) {
+    notify("TouchDot",String(cause),"error");
     setError(cause instanceof Error ? cause.message : String(cause));
     setTimeout(() => setError(""), 5000);
   }
@@ -107,13 +111,14 @@ export default function FloatingBall() {
     const size = Math.round(targetLogicalSize * bounds.scale);
     const x = edge.current === "left" ? bounds.left : bounds.right - size;
     if (targetLogicalSize === PANEL) dockY.current = initial.y;
-    const y = clamp(dockY.current, bounds.top, bounds.bottom - size);
+    const height=Math.round((targetLogicalSize===PANEL?HEIGHT:BALL)*bounds.scale);
+    const y = clamp(dockY.current, bounds.top, bounds.bottom - height);
     if (targetLogicalSize === PANEL) {
       const anchor = (initial.y - y) / bounds.scale + BALL / 2;
-      setOrigin((edge.current === "left" ? "25px " : "255px ") + anchor + "px");
+      setOrigin((edge.current === "left" ? "25px " :  "311px ") + anchor + "px");
       await windowHandle.setPosition(new PhysicalPosition(x, y));
     }
-    await windowHandle.setSize(new PhysicalSize(size, size));
+    await windowHandle.setSize(new PhysicalSize(size, height));
     if (targetLogicalSize === BALL) await windowHandle.setPosition(new PhysicalPosition(x, y));
   }
 
@@ -165,14 +170,6 @@ export default function FloatingBall() {
     }
   }
 
-  async function toggleMute() {
-    try {
-      setAudio(await invoke<AudioState>("toggle_mute"));
-    } catch (cause) {
-      report(cause);
-    }
-  }
-
   async function enableGameMode() {
     try {
       await closePanel();
@@ -194,7 +191,8 @@ export default function FloatingBall() {
     if (audioTimer.current) clearTimeout(audioTimer.current);
     audioTimer.current = setTimeout(async () => {
       try {
-        setAudio(await invoke<AudioState>("set_volume", { volume }));
+        const result=await invoke<AudioState>("set_volume",{volume});
+        setAudio(result);
       } catch (cause) {
         report(cause);
       }
@@ -211,7 +209,7 @@ export default function FloatingBall() {
   }, [expanded, reduced]);
 
   useEffect(() => {
-    if (gameMode) return;
+    if (gameMode || appearance!==0) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     async function update() {
@@ -225,7 +223,7 @@ export default function FloatingBall() {
     }
     void update();
     return () => { stopped = true; clearTimeout(timer); };
-  }, [expanded, gameMode]);
+  }, [expanded, gameMode, appearance]);
 
   useEffect(() => {
     let disposed = false;
@@ -249,6 +247,7 @@ export default function FloatingBall() {
         setGameMode(await invoke<boolean>("get_game_mode_state"));
         unlistenGameMode = await listen<boolean>("game-mode-changed", ({ payload }) => {
           setGameMode(payload);
+          notify("游戏模式",payload?"已开启 · Ctrl + Alt + G 退出":"已退出，桌面操作已恢复");
           if (!payload) {
             void placeBall(false).then(scheduleIdle).catch(report);
           }
@@ -272,7 +271,7 @@ export default function FloatingBall() {
 
   return (
     <main
-      data-tone={dark ? "dark" : "light"}
+      data-tone={(appearance===0?dark:appearance===2) ? "dark" : "light"}
       style={{ transformOrigin: origin }}
       onPointerMove={event => {
         if (reduced) return;
@@ -353,74 +352,17 @@ export default function FloatingBall() {
               if (event.target === event.currentTarget) void closePanel();
             }}
           >
-            <Optics size={PANEL} radius={34} />
-            <header className="flex items-center justify-between pl-1">
-              <div>
-                <div className="text-[11px] font-semibold tracking-[.16em] accent">TOUCHDOT</div>
-                <div className="text-sm font-semibold">桌面快捷球</div>
-              </div>
-              <div className="flex gap-1">
-                {gameModeSupported && (
-                  <button type="button" aria-label="开启游戏模式" title="开启游戏模式；按 Ctrl+Alt+G 退出"
-                    onClick={() => void enableGameMode()}
-                    className="control-tile flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/80">
-                    <Gamepad2 size={17} />
-                  </button>
-                )}
-                <button type="button" aria-label="退出 TouchDot" title="退出 TouchDot"
-                  onClick={() => void invoke("quit_app").catch(report)}
-                  className="control-tile flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/80">
-                  <Power size={16} />
-                </button>
-                <button type="button" aria-label="收起面板" onClick={() => void closePanel()}
-                  className="control-tile flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/80">
-                  <ChevronDown size={17} />
-                </button>
-              </div>
-            </header>
-
-            <div className="grid grid-cols-2 gap-2">
-              <Control icon={<LockKeyhole size={18} />} label="锁屏" onClick={() => void runAction("lock")} />
-              <Control icon={audio.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                label={audio.muted ? "取消静音" : "静音"} onClick={() => void toggleMute()} />
-              <Control icon={<Camera size={18} />} label="截图" onClick={() => void runAction("screenshot")} />
-              <Control icon={<Monitor size={18} />} label="显示桌面" onClick={() => void runAction("desktop")} />
-            </div>
-
-            <div className="control-tile volume rounded-[18px] px-3 py-2">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-medium volume-label">
-                <span>系统音量</span><span>{audio.volume}%</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" aria-label="音量减" onClick={() => changeVolume(audio.volume - 10)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-white/70"><Minus size={14} /></button>
-                <input type="range" min="0" max="100" value={audio.volume}
-                  style={{ "--level": audio.volume + "%" } as React.CSSProperties}
-                  aria-label="系统音量" className="h-5 min-w-0 flex-1 cursor-pointer"
-                  onChange={(event) => changeVolume(Number(event.target.value))} />
-                <button type="button" aria-label="音量加" onClick={() => changeVolume(audio.volume + 10)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-white/70"><Plus size={14} /></button>
-              </div>
-            </div>
+            <Optics size={PANEL} height={HEIGHT} radius={34} />
+            <Hub audio={audio} changeVolume={changeVolume} close={()=>void closePanel()}
+              game={()=>void enableGameMode()} run={a=>void runAction(a)} report={report}
+              appearance={appearance} setAppearance={n=>{localStorage.setItem("glass",String(n));setAppearance(n)}}
+              notices={notices} hide={id=>setNotices(list=>list.filter(n=>n.id!==id))}/>
           </motion.section>
         )}
 
       {error && expanded && (
-        <div role="alert" className="absolute bottom-1 left-3 right-3 rounded-lg bg-red-950/90 px-2 py-1 text-xs text-white">{error}</div>
+        <div role="alert" className="absolute z-50 bottom-1 left-3 right-3 rounded-lg bg-red-950/90 px-2 py-1 text-xs text-white">{error}</div>
       )}
     </main>
-  );
-}
-
-function Control({ icon, label, onClick }: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" onClick={onClick}
-      className="control-tile flex h-[61px] flex-col items-start justify-between rounded-[18px] p-2.5 text-left text-xs font-medium ">
-      <span className="accent">{icon}</span><span>{label}</span>
-    </button>
   );
 }

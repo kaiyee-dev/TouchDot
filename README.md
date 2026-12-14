@@ -2,12 +2,23 @@
 
 TouchDot 是一个使用 **Tauri v2 + React + Tailwind CSS + Framer Motion** 开发的 Windows/macOS 桌面悬浮球。它平时贴在屏幕边缘，闲置 3 秒后半隐藏；点击后展开为毛玻璃快捷面板。
 
-## MVP 功能
+## 控制中心
+
+点击小球查看本地日期与时间，默认 24 小时制。点右上角设置切换 12 小时制、自动反色或固定外观，退出按钮也在设置内。
+
+- 拖动 Wake Slider 或用方向键调节系统音量。静音时调到非零会恢复声音。
+- 点击歌曲信息展开 Now Playing。Windows 优先显示正在播放的系统媒体会话，支持接入 SMTC 的网易云音乐、Spotify、浏览器等。缺少会话时播放按钮发送系统媒体键。macOS 通过自动化控制 Spotify 和音乐。播放器决定是否提供封面、进度和切歌能力。心形按钮仅作本机标记。
+- 铃铛打开 Toast Stack，悬停展开，点击查看全文。应用内记录仅保留最近 30 条。Windows 系统通知需安装带 userNotificationListener 能力的 MSIX 测试包，在铃铛页主动授权。展开面板时每 5 秒读取通知中心，隐藏卡片仅影响本次面板，不会清除原通知。其他版本可查看应用内消息。
+- Windows 11 x64 开发测试可在完成 pnpm tauri build 后运行 PowerShell 脚本 `./src-tauri/msix/build.ps1`，需要 Windows SDK。产物 `src-tauri/target/release/TouchDot-notifications-test.msix` 是未签名测试包。
+
+界面改编自 [Bencho](https://bencho.dev/licence) 的 Wake Slider、Liquid Toggle、Now Playing、Toast Stack 和 Magnetic Select，见 [MIT 许可](src/bencho/LICENSE)。
+
+## 基础功能
 
 - 透明、无边框、置顶的 50 × 50 悬浮球
 - 拖动后吸附到最近的左右屏幕边缘，闲置后以 30% 不透明度缩进边缘一半
-- 280 × 280 弹簧动画控制面板；点击空白处、收起按钮或切换到其他窗口时收起，面板顶部可退出程序
-- 锁屏、静音、系统截图、显示桌面、音量调节
+- 336 × 432 弹簧动画控制面板，点击边缘、收起按钮或切换到其他窗口时收起
+- 锁屏、系统截图、显示桌面、音量调节
 - Windows 游戏模式：面板里的手柄按钮开启 US 英文键盘布局请求、高性能电源方案、防休眠、Win 键拦截与悬浮球鼠标穿透。按 **Ctrl+Alt+G** 退出游戏模式并恢复原状态
 - Windows 隐藏任务栏图标；macOS 使用 accessory activation policy 隐藏 Dock 图标
 

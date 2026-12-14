@@ -18,6 +18,8 @@ serde = { version = "1", features = ["derive"] }
 volumecontrol = "0.1.4"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Media_Control", "Foundation_Collections", "UI_Notifications_Management", "ApplicationModel", "Storage_Streams"] }
+base64 = "0.22"
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
