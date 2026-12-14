@@ -46,6 +46,8 @@ export default function FloatingBall() {
   const startPointer = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const busy = useRef(false);
+  const audioRevision = useRef(0);
+  const audioQueue = useRef(Promise.resolve());
   const audioTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function report(cause: unknown) {
@@ -132,7 +134,11 @@ export default function FloatingBall() {
       expandedRef.current = true;
       clearIdleTimer();
       setExpanded(true);
-      void invoke<AudioState>("get_audio_state").then(setAudio).catch(report);
+      const revision = audioRevision.current;
+      if (!audioTimer.current) void audioQueue.current.then(async () => {
+        const current = await invoke<AudioState>("get_audio_state");
+        if (revision === audioRevision.current) setAudio(current);
+      }).catch(report);
     } catch (cause) {
       report(cause);
     } finally {
@@ -187,16 +193,17 @@ export default function FloatingBall() {
 
   function changeVolume(value: number) {
     const volume = clamp(value, 0, 100);
-    setAudio((previous) => ({ ...previous, volume }));
+    const revision = ++audioRevision.current;
+    setAudio(previous => ({volume, muted: volume === 0 && previous.muted}));
     if (audioTimer.current) clearTimeout(audioTimer.current);
-    audioTimer.current = setTimeout(async () => {
-      try {
-        const result=await invoke<AudioState>("set_volume",{volume});
-        setAudio(result);
-      } catch (cause) {
-        report(cause);
-      }
-    }, 75);
+    audioTimer.current = setTimeout(() => {
+      audioTimer.current = null;
+      audioQueue.current = audioQueue.current.then(async () => {
+        if (revision !== audioRevision.current) return;
+        const result = await invoke<AudioState>("set_volume", {volume});
+        if (revision === audioRevision.current) setAudio(result);
+      }).catch(report);
+    }, 45);
   }
 
   useEffect(() => {

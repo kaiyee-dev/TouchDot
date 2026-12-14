@@ -6,7 +6,8 @@ TouchDot 是一个使用 **Tauri v2 + React + Tailwind CSS + Framer Motion** 开
 
 点击小球查看本地日期与时间，默认 24 小时制。点右上角设置切换 12 小时制、自动反色或固定外观，退出按钮也在设置内。
 
-- 拖动 Wake Slider 或用方向键调节系统音量。静音时调到非零会恢复声音。
+- 鼠标停在音量区即可滚轮调节，上滚增大，下滚减小。也可拖动 Wake Slider 或使用方向键。静音时调到非零会恢复声音。
+- 点击封面或歌名展开和收起播放器。播放按钮独立操作，切歌时保留展开状态。快捷操作和设置选项使用圆形融合按钮，系统开启减少动态效果时取消滑动。
 - 点击歌曲信息展开 Now Playing。Windows 优先显示正在播放的系统媒体会话，支持接入 SMTC 的网易云音乐、Spotify、浏览器等。缺少会话时播放按钮发送系统媒体键。macOS 通过自动化控制 Spotify 和音乐。播放器决定是否提供封面、进度和切歌能力。心形按钮仅作本机标记。
 - 铃铛打开 Toast Stack，悬停展开，点击查看全文。应用内记录仅保留最近 30 条。Windows 系统通知需安装带 userNotificationListener 能力的 MSIX 测试包，在铃铛页主动授权。展开面板时每 5 秒读取通知中心，隐藏卡片仅影响本次面板，不会清除原通知。其他版本可查看应用内消息。
 - Windows 11 x64 开发测试可在完成 pnpm tauri build 后运行 PowerShell 脚本 `./src-tauri/msix/build.ps1`，需要 Windows SDK。产物 `src-tauri/target/release/TouchDot-notifications-test.msix` 是未签名测试包。

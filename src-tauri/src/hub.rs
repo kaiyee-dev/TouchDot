@@ -19,17 +19,20 @@ pub struct Notice {
 }
 
 #[tauri::command]
-pub async fn media(action: String) -> Result<Option<Track>, String> {
-    if !matches!(action.as_str(), "read" | "toggle" | "next" | "previous") {
+pub async fn media(action: String, source: Option<String>) -> Result<Option<Track>, String> {
+    if !matches!(
+        action.as_str(),
+        "read" | "play" | "pause" | "toggle" | "next" | "previous"
+    ) {
         return Err("未知媒体操作".into());
     }
     #[cfg(windows)]
-    return tauri::async_runtime::spawn_blocking(move || win::player(&action))
+    return tauri::async_runtime::spawn_blocking(move || win::player(&action, source.as_deref()))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| format!("系统媒体服务不可用 · {e}"));
     #[cfg(target_os = "macos")]
-    return tauri::async_runtime::spawn_blocking(move || mac_player(&action))
+    return tauri::async_runtime::spawn_blocking(move || mac_player(&action, source.as_deref()))
         .await
         .map_err(|e| e.to_string())?;
 }
@@ -76,40 +79,70 @@ mod win {
             base64::engine::general_purpose::STANDARD.encode(bytes)
         )))
     }
-    pub fn player(action: &str) -> windows::core::Result<Option<Track>> {
+    pub fn player(action: &str, source: Option<&str>) -> windows::core::Result<Option<Track>> {
         let manager = Manager::RequestAsync()?.join()?;
         let session = {
             let sessions = manager.GetSessions()?;
-            if sessions.Size()? == 0 {
-                let key = match action {
-                    "toggle" => 0xb3,
-                    "next" => 0xb0,
-                    "previous" => 0xb1,
-                    _ => return Ok(None),
-                };
-                unsafe {
-                    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-                        keybd_event, KEYEVENTF_KEYUP,
-                    };
-                    keybd_event(key, 0, 0, 0);
-                    keybd_event(key, 0, KEYEVENTF_KEYUP, 0);
-                }
-                return Ok(None);
-            }
-            let mut session = manager.GetCurrentSession().or_else(|_| sessions.GetAt(0))?;
-            if session.GetPlaybackInfo()?.PlaybackStatus()? != Status::Playing {
+            if let Some(app) = source {
+                let mut target = None;
                 for s in sessions {
-                    if s.GetPlaybackInfo().and_then(|i| i.PlaybackStatus()).ok()
-                        == Some(Status::Playing)
-                    {
-                        session = s;
-                        break;
+                    if s.SourceAppUserModelId()?.to_string() == app {
+                        let playing = s.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
+                        if target.is_none() || playing {
+                            target = Some(s);
+                        }
+                        if playing {
+                            break;
+                        }
                     }
                 }
+                let Some(s) = target else { return Ok(None) };
+                s
+            } else {
+                if sessions.Size()? == 0 {
+                    let key = match action {
+                        "toggle" => 0xb3,
+                        "next" => 0xb0,
+                        "previous" => 0xb1,
+                        _ => return Ok(None),
+                    };
+                    unsafe {
+                        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+                            keybd_event, KEYEVENTF_KEYUP,
+                        };
+                        keybd_event(key, 0, 0, 0);
+                        keybd_event(key, 0, KEYEVENTF_KEYUP, 0);
+                    }
+                    return Ok(None);
+                }
+                let mut session = manager.GetCurrentSession().or_else(|_| sessions.GetAt(0))?;
+                if session.GetPlaybackInfo()?.PlaybackStatus()? != Status::Playing {
+                    for s in sessions {
+                        if s.GetPlaybackInfo().and_then(|i| i.PlaybackStatus()).ok()
+                            == Some(Status::Playing)
+                        {
+                            session = s;
+                            break;
+                        }
+                    }
+                }
+                session
             }
-            session
         };
         let accepted = match action {
+            "play" | "pause" => {
+                let info = session.GetPlaybackInfo()?;
+                let play = action == "play";
+                if play == (info.PlaybackStatus()? == Status::Playing) {
+                    true
+                } else if play && info.Controls()?.IsPlayEnabled()? {
+                    session.TryPlayAsync()?.join()?
+                } else if !play && info.Controls()?.IsPauseEnabled()? {
+                    session.TryPauseAsync()?.join()?
+                } else {
+                    session.TryTogglePlayPauseAsync()?.join()?
+                }
+            }
             "toggle" => session.TryTogglePlayPauseAsync()?.join()?,
             "next" => session.TrySkipNextAsync()?.join()?,
             "previous" => session.TrySkipPreviousAsync()?.join()?,
@@ -215,8 +248,10 @@ pub async fn notifications() -> Result<Option<Vec<Notice>>, String> {
 }
 
 #[cfg(target_os = "macos")]
-fn mac_player(action: &str) -> Result<Option<Track>, String> {
+fn mac_player(action: &str, source: Option<&str>) -> Result<Option<Track>, String> {
     let command = match action {
+        "play" => "play",
+        "pause" => "pause",
         "toggle" => "playpause",
         "next" => "next track",
         "previous" => "previous track",
@@ -224,6 +259,9 @@ fn mac_player(action: &str) -> Result<Option<Track>, String> {
     };
     let mut selected = None;
     for (name, scale) in [("Spotify", 1000.), ("Music", 1.)] {
+        if source.is_some_and(|s| s != name) {
+            continue;
+        }
         let script = format!(
             r#"if application "{name}" is running then
           tell application "{name}"
